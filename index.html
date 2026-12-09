@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retazo · Optimizador y Medidor de Desperdicio de Tela</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div>
+      <h1>Retazo</h1>
+      <p class="subtitulo">
+        Acomoda las piezas de tus patrones sobre el género (a mano o automáticamente) para minimizar recortes y desperdicio antes de cortar.
+      </p>
+    </div>
+    <div class="selector-prenda">
+      <span class="etiqueta-suave">Prenda:</span>
+      <button type="button" id="btn-prenda-polera" class="btn-secundario activo">Polera / Camiseta</button>
+      <button type="button" id="btn-prenda-vestido" class="btn-secundario">Vestido recto</button>
+    </div>
+  </header>
+
+  <main class="contenedor-principal">
+    <!-- PANEL IZQUIERDO: Configuración, instrucciones y métricas -->
+    <aside class="panel panel-controles">
+      <h2>1. Configuración del género</h2>
+
+      <div class="campo">
+        <label for="ancho-tela">Ancho del rollo de tela (cm)</label>
+        <div class="botones-ancho">
+          <button type="button" class="btn-chip" data-ancho="110">110 cm</button>
+          <button type="button" class="btn-chip" data-ancho="140">140 cm</button>
+          <button type="button" class="btn-chip activo" data-ancho="150">150 cm</button>
+        </div>
+        <input type="number" id="ancho-tela" value="150" min="90" max="200" step="5">
+      </div>
+
+      <div class="campo">
+        <label for="margen-corte">Margen mínimo entre piezas (cm)</label>
+        <input type="number" id="margen-corte" value="2" min="0" max="8" step="1">
+      </div>
+
+      <div class="campo">
+        <label class="checkbox-label">
+          <input type="checkbox" id="permitir-rotacion" checked>
+          <span>Permitir rotar piezas 90° al optimizar</span>
+        </label>
+        <p class="ayuda">
+          Desactívalo si la tela tiene dirección de estampado o pelo y debes respetar el hilo.
+        </p>
+      </div>
+
+      <hr class="divisor">
+
+      <h2>2. Acciones sobre el trazo</h2>
+
+      <div class="grupo-acciones">
+        <button type="button" id="btn-optimizar" class="btn-primario">
+          Optimizar acomodo automáticamente
+        </button>
+        <button type="button" id="btn-girar-seleccionada" class="btn-secundario">
+          ↻ Girar pieza seleccionada (tecla R)
+        </button>
+        <button type="button" id="btn-reiniciar" class="btn-texto-bloque">
+          Reiniciar piezas a la bandeja
+        </button>
+      </div>
+
+      <hr class="divisor">
+
+      <h2>3. Medición de desperdicio</h2>
+
+      <!-- Semáforo de pérdida -->
+      <div id="semaforo" class="semaforo" role="status" aria-live="polite">
+        Acomoda todas las piezas dentro del rollo para ver el semáforo.
+      </div>
+
+      <!-- Barra de aprovechamiento -->
+      <div class="bloque-barra">
+        <div class="barra-etiquetas">
+          <span>Aprovechamiento de tela</span>
+          <strong id="texto-aprovechamiento">0%</strong>
+        </div>
+        <div class="barra-fondo">
+          <div id="barra-relleno" class="barra-relleno"></div>
+        </div>
+      </div>
+
+      <!-- Métricas numéricas -->
+      <div class="grid-metricas">
+        <div class="tarjeta-metrica">
+          <span class="metrica-etiqueta">Largo de corte</span>
+          <strong class="metrica-valor" id="metrica-largo">0 cm</strong>
+          <span class="metrica-detalle" id="metrica-metros">0.00 m</span>
+        </div>
+        <div class="tarjeta-metrica">
+          <span class="metrica-etiqueta">Desperdicio</span>
+          <strong class="metrica-valor" id="metrica-desperdicio">0%</strong>
+          <span class="metrica-detalle" id="metrica-sobra-cm2">0 cm²</span>
+        </div>
+      </div>
+
+      <p id="detalle-areas" class="detalle-areas">
+        Todavía no hay piezas ubicadas sobre el rollo.
+      </p>
+
+      <div id="estado-trazo" class="estado-trazo" aria-live="polite"></div>
+    </aside>
+
+    <!-- PANEL DERECHO: Mesa de corte interactiva en SVG -->
+    <section class="panel panel-mesa">
+      <div class="barra-mesa">
+        <div>
+          <h2>Mesa de corte sobre el rollo</h2>
+          <p class="instruccion-corta">
+            Arrastra cada patrón al rollo con el mouse. Haz clic en una pieza para moverla con flechas o girarla con la tecla <strong>R</strong>.
+          </p>
+        </div>
+        <span id="indicador-pieza" class="badge-seleccion">Ninguna pieza seleccionada</span>
+      </div>
+
+      <div class="regla-superior">
+        <span>0 cm</span>
+        <span id="etiqueta-rollo">Rollo de tela: 150 cm de ancho</span>
+        <span id="etiqueta-rollo-max">150 cm</span>
+      </div>
+
+      <div class="contenedor-svg">
+        <svg id="mesa-corte" class="mesa-corte" role="group" aria-label="Mesa de corte de patrones sobre rollo de tela"></svg>
+      </div>
+
+      <footer class="leyenda">
+        <div class="leyenda-item">
+          <span class="muestra muestra-tela"></span>
+          <span>Área de tela gastada hasta la línea de corte</span>
+        </div>
+        <div class="leyenda-item">
+          <span class="muestra muestra-corte"></span>
+          <span>Línea de corte del rollo</span>
+        </div>
+        <div class="leyenda-item">
+          <span class="muestra muestra-encimada"></span>
+          <span>Piezas encimadas (inválido)</span>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
